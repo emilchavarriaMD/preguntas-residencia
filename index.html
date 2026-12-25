@@ -58,6 +58,7 @@ ul{margin:0 0 12px;padding-left:22px;max-width:66ch}li{margin-bottom:6px}
 .eli{display:grid;gap:6px}.eli label{margin:8px 0 0}
 hr{border:0;border-top:1px solid var(--line);margin:18px 0}.cal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cal .b{padding:8px 2px;font-size:15px}.cal small{display:block;font-weight:500;font-size:13px}.des{background:none;border:0;color:var(--mut);min-height:44px;width:100%;font-size:15px}
 details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;min-height:28px}details p{margin:8px 0 0}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}#reloj{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -101,6 +102,7 @@ function tarjeta(e,r){
 const PASOS={1:3,2:7};
 function aplica(e,r){
   if(r.k.startsWith('t-'))return tarjeta(e,r);
+  if(r.k.startsWith('sim/'))return e&&e.t>=r.t?e:r.set;      // resultado de un simulacro: el último
   e=e?{...e}:{n:0,a:0,u:null,c:0,v:null,h:[]};
   if((e.h||[]).some(x=>x.t===r.t))return e;
   e.n++;if(r.ok)e.a++;e.u=r.ok;
@@ -164,7 +166,7 @@ async function sacaCopia(){
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
 }
 const num=x=>typeof x==='number'&&isFinite(x),fec=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x);
-const valida=(k,e)=>K[k]?e&&num(e.t)&&num(e.e)&&num(e.i)&&num(e.n)&&num(e.b)&&num(e.f)&&(e.v===null||fec(e.v)):
+const valida=(k,e)=>/^sim\/\d{4}-\d\d-\d\d$/.test(k)?e&&num(e.t)&&num(e.n)&&e.n>0&&num(e.a):K[k]?e&&num(e.t)&&num(e.e)&&num(e.i)&&num(e.n)&&num(e.b)&&num(e.f)&&(e.v===null||fec(e.v)):
   P[k]&&e&&num(e.n)&&num(e.a)&&num(e.c)&&(e.c?fec(e.v):true)&&Array.isArray(e.h)&&e.h.length&&e.h.every(x=>x&&num(x.t)&&fec(x.d));
 async function meteCopia(f){
   const o=$('cres'),di=s=>{o.textContent=s};
@@ -189,7 +191,7 @@ function pinta(){
   if(!DIAS.length)return;
   if(vista==='registro')return registro();
   if(vista==='inicio')return portada();
-  ses?(ses.i>=ses.q.length?fin():ses.n==='Tarjetas'?carta():pregunta()):inicio();
+  ses?(ses===sim?examen():ses.i>=ses.q.length?fin():ses.n==='Tarjetas'?carta():pregunta()):inicio();
 }
 const celda=(k,i)=>{const e=est(k);return `<i class="${!e?'':e.u?'ok':'no'}"></i>`};
 
@@ -233,9 +235,11 @@ function portada(){
   <div class="f"><div><span>Preguntas respondidas</span><span>${ks.length} de ${tot}</span></div><div class="t"><i style="width:${100*ks.length/tot}%"></i></div></div>
   ${b?`<h2>${temas.length>1?'Temas':'Tema'} de hoy</h2>${b.preguntas}${b.tarjetas?`<p>Tarjetas: ${b.tarjetas}</p>`:''}${botonNuevas(b.sin,1)}${lista?`<h2>También hoy</h2>${lista}`:''}`
     :`<h2>${libre?'Hoy es día libre':'Hoy no hay tema nuevo'}</h2>${lista}${sigue?`<p>Sigue: <b>${esc(nombre(de(sigue)))}</b>, ${largo(sigue)}.</p>`:''}${atras?`<p>Te falta terminar: <b>${esc(atras.tema)}</b>, del ${largo(atras.fecha)}.</p>`:''}<div class="row">${atras?'<button class="b" id="atr">Ponerme al día</button>':''}${sigue?'<button class="b s" id="ade">Adelantar lo que sigue</button>':''}</div>`}
+  ${avisoSim(h)}
   <h2>Repaso de hoy</h2><p>${textoRepaso(rep)} ${vt.length?`${pl(vt.length,'tarjeta','tarjetas')} para repasar.`:'Ninguna tarjeta para repasar.'}</p>
   <div class="row">${rep.length?`<button class="b" id="rep">Repasar ${pl(rep.length,'pregunta','preguntas')}</button>`:''}${vt.length?`<button class="b${rep.length?' s':''}" id="tv">Repasar ${pl(vt.length,'tarjeta','tarjetas')}</button>`:''}</div>`;
   if(IOS)m.insertAdjacentHTML('afterbegin','<div class="x" style="margin:0 0 26px"><p><b>Antes de empezar, instalala.</b> Tocá Compartir y después «Agregar a pantalla de inicio». Abrila siempre desde ese ícono: ahí queda tu avance.</p></div>');
+  on('sim',e=>sim?abreSim():empiezaSim(e.target.dataset.f));
   b?.pon();on('rep',()=>abre(rep,'Repaso'));on('tv',()=>abre(vt,'Tarjetas'));on('atr',()=>empieza(atras));
   on('ade',()=>{ses=sel=null;dia=sigue;ir('hoy')});
 }
@@ -310,7 +314,93 @@ function sigue(){
     pregunta();$('sig').focus({preventScroll:true});
   }else{Object.assign(ses,{i:ses.i+1,sel:null,hecha:false,ord:mezcla([0,1,2,3])});pinta();scrollTo(0,0);$('caso')?.focus({preventScroll:true})}
 }
+// Simulacro con reloj: 1.5 minutos por pregunta, sin ver la respuesta hasta el final. Queda en el aparato por si se cierra la página
+let sim=null,alMarcar=()=>{};      // el que está en curso; qué actualizar al responder
+const SK='preguntas-simulacro',PORP=90e3;
+const PESO={'Medicina Interna':16,'Cirugía':16,'Pediatría':16,'Ginecología y Obstetricia':16,'Dermatología':13,'Traumatología y Ortopedia':13,'Salud Pública':10};
+const guardaSim=()=>{try{sim?localStorage.setItem(SK,JSON.stringify(sim)):localStorage.removeItem(SK)}catch{}};
+const metaDe=f=>[60,60,70,80,80][(DN.etapas.findLast(e=>e[0]<=f)||DN.etapas[0])[1]];
+// Elige las preguntas: por turnos entre los temas y solo de juegos cuya fecha ya llegó. En el semanal, primero el juego más reciente de cada tema
+function arma(f){
+  const s=DN.sim[f],turnos=(grupos,n)=>{
+    const g=mezcla(grupos).map(ids=>{const x=T.filter(t=>ids.includes(t.plan)&&t.fecha<=f),u=s.r||s.sv?0:x.reduce((m,t)=>Math.max(m,t.vuelta),0);
+      return[...mezcla(x.filter(t=>t.vuelta!==u).flatMap(claves)),...mezcla(x.filter(t=>t.vuelta===u).flatMap(claves))]}),q=[];
+    while(q.length<n&&g.some(l=>l.length))for(const l of g)if(q.length<n&&l.length)q.push(l.pop());
+    return q};
+  if(!s.r)return mezcla(turnos(s.g,s.n));
+  const A=Object.keys(PESO),c=A.map(a=>Math.floor(s.n*PESO[a]/100));
+  for(let i=0,x=s.n-c.reduce((a,b)=>a+b);i<x;i++)c[A.length-2-i%A.length]++;      // lo que sobra al redondear
+  return mezcla(A.flatMap((a,i)=>turnos(L.filter(t=>(t.area==='Psiquiatría'?'Medicina Interna':t.area)===a&&!(s.hn&&t.nota.endsWith('(El Salvador)'))).map(t=>[t.id]),c[i])));
+}
+const horas=n=>{const t=Math.round(n*PORP/6e4),h=t/60|0;return h?`${h} h${t%60?` ${t%60} min`:''}`:`${t} min`};
+function avisoSim(h){
+  if(sim)return `<h2>Simulacro en curso</h2><p>${sim.pausa?'Terminaste un bloque. El reloj está detenido.':sim.hasta<=Date.now()?'Se acabó el tiempo.':`Vas por la pregunta ${sim.i+1} de ${sim.q.length}. El reloj sigue corriendo.`}</p><button class="b" id="sim">${!sim.pausa&&sim.hasta<=Date.now()?'Ver qué sigue':'Seguir el simulacro'}</button>`;
+  const f=Object.keys(DN.sim).filter(x=>x<=h&&x>=mas(h,-6)).at(-1),e=f&&est('sim/'+f);
+  if(!f||e&&f<h)return '';
+  const s=DN.sim[f],n=arma(f).length;
+  return `<h2>Simulacro ${f===h?'de hoy':'del '+largo(f)}</h2><p>${e?`Hecho: ${e.a} de ${e.n} correctas (${Math.round(100*e.a/e.n)} %).`:`${n} preguntas de ${s.sv?'los temas de El Salvador':s.r?'todos los temas':'los temas de esa semana'}, ${horas(n)}${s.b?` en ${s.b} bloques`:''}. Las respuestas se ven al terminar.`}</p><button class="b s" id="sim" data-f="${f}">${e?'Repetir':'Empezar'} el simulacro</button>`;
+}
+function empiezaSim(f){
+  const q=arma(f),b=DN.sim[f].b||1,tam=Math.ceil(q.length/b);
+  sim={f,q,b,tam,bl:0,i:0,ord:q.map(()=>mezcla([0,1,2,3])),r:q.map(()=>null),hasta:Date.now()+tam*PORP,usado:0,pausa:false};
+  guardaSim();abreSim();
+}
+function abreSim(){ses=sim;ir('hoy')}
+const tramoSim=()=>[sim.bl*sim.tam,Math.min(sim.q.length,(sim.bl+1)*sim.tam)];
+function reloj(){
+  if(!sim||sim.pausa||ses!==sim||vista!=='hoy')return;
+  const s=Math.ceil((sim.hasta-Date.now())/1000);
+  if(s<=0)return cierraBloque();
+  if($('reloj'))$('reloj').textContent=`${s>=3600?(s/3600|0)+':'+String((s/60|0)%60).padStart(2,'0'):s/60|0}:${String(s%60).padStart(2,'0')}`;
+}
+setInterval(reloj,500);
+function examen(){
+  const[a,z]=tramoSim();
+  if(sim.pausa){
+    cabeza(`Bloque ${sim.bl} terminado`,'El reloj está detenido');
+    m.innerHTML=`<p>Descansá. El bloque ${sim.bl+1} tiene ${z-a} preguntas y ${horas(z-a)}. Ya no se puede volver al anterior.</p><button class="b" id="sig">Empezar el bloque ${sim.bl+1}</button>`;
+    $('sig').onclick=()=>{sim.pausa=false;sim.hasta=Date.now()+(z-a)*PORP;guardaSim();pinta();scrollTo(0,0)};return}
+  if(sim.hasta<=Date.now())return cierraBloque();
+  const i=sim.i,q=P[sim.q[i]].q,ult=i+1===z,vac=()=>{let n=0;for(let x=a;x<z;x++)n+=sim.r[x]===null;return n};
+  cabeza('Simulacro',`Pregunta ${i+1} de ${sim.q.length} · Quedan `);$('sub').insertAdjacentHTML('beforeend','<b id="reloj" role="timer"></b>');reloj();
+  m.innerHTML=`<p class="caso" id="caso" tabindex="-1">${esc(q.e)}</p><div class="ops" role="group" aria-labelledby="caso">${sim.ord[i].map((o,j)=>`<button class="op" data-o="${o}" aria-pressed="${sim.r[i]===o}"><b>${'ABCD'[j]}</b><span>${esc(q.o[o][0])}</span></button>`).join('')}</div>
+  <div class="barra"><div class="dos"><button class="b s" id="ant"${i===a?' disabled':''}>Anterior</button><button class="b" id="${ult?'ter':'sig'}">${ult?'Terminar':'Siguiente'}</button></div>${ult?'<button class="des" id="vac">Ir a la primera sin responder</button>':`<button class="des" id="ter">${sim.b>1?'Terminar este bloque':'Terminar el simulacro'}</button>`}</div>`;
+  const va=x=>{sim.i=x;guardaSim();pinta();scrollTo(0,0);$('caso')?.focus({preventScroll:true})};
+  m.querySelectorAll('.op').forEach(b=>b.onclick=()=>marca(+b.dataset.o));
+  on('ant',()=>va(i-1));on('sig',()=>va(i+1));
+  alMarcar=()=>{if(ult)$('vac').hidden=!vac()};alMarcar();
+  on('vac',()=>{for(let x=a;x<z;x++)if(sim.r[x]===null)return va(x)});
+  on('ter',e=>{const b=e.target;if(b.dataset.si)return cierraBloque();b.dataset.si=1;const n=vac();b.textContent=(n?pl(n,'pregunta sin responder. ','preguntas sin responder. '):'')+'Tocá otra vez para terminar'});
+}
+// Tocar otra vez la misma opción la deja sin responder
+function marca(o){
+  sim.r[sim.i]=sim.r[sim.i]===o?null:o;guardaSim();
+  m.querySelectorAll('.op').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.o===sim.r[sim.i]));alMarcar();
+}
+function cierraBloque(){
+  const[a,z]=tramoSim();sim.usado+=(z-a)*PORP-Math.max(0,sim.hasta-Date.now());
+  if(sim.bl+1<sim.b){sim.bl++;sim.i=sim.bl*sim.tam;sim.pausa=true;guardaSim();pinta();scrollTo(0,0);return}
+  const t=Date.now(),d=iso(),{f,q,r,usado}=sim,res=r.map(o=>o===0),min=Math.max(1,Math.round(usado/6e4));
+  // Las respondidas cuentan en el registro y las falladas vuelven al repaso; las que quedaron en blanco no se anotan
+  q.forEach((k,i)=>{if(r[i]!==null)pend.push({k,ok:res[i],o:r[i],d,t:t+i})});
+  const set={t,d,n:q.length,a:res.filter(Boolean).length,b:r.filter(o=>o===null).length,m:min};
+  pend.push({k:'sim/'+f,d,t,set});
+  ses={n:'Simulacro',f,q,res,r,i:q.length,min};sim=null;guardaSim();guardar();pinta();scrollTo(0,0);
+}
+function finSim(){
+  const n=ses.res.filter(Boolean).length,N=ses.q.length,p=Math.round(100*n/N),meta=metaDe(ses.f),g={};
+  ses.q.forEach((k,i)=>{const x=g[P[k].t.tema]??={n:0,a:0};x.n++;x.a+=ses.res[i]});
+  const mal=ses.q.filter((_,i)=>ses.r[i]>0),vac=ses.q.filter((_,i)=>ses.r[i]===null);
+  cabeza(`${n} de ${N} correctas`,`${p} % en ${ses.min} min. ${p>=meta?`Llegaste a la meta de ${meta} %`:`La meta es ${meta} %`}`,N<=60?ses.res.map(x=>`<i class="${x?'ok':'no'}"></i>`).join(''):'');
+  m.innerHTML=`<h2>Por tema</h2>${Object.entries(g).sort((x,y)=>x[1].a/x[1].n-y[1].a/y[1].n).map(filaT).join('')}
+  ${mal.length?`<h2>Falladas</h2><p>Estas vuelven mañana, después a los 3 días y a los 7.</p>${mal.map(fallada).join('')}`:''}
+  ${vac.length?`<h2>Sin responder</h2><p>Cuentan como incorrectas en el simulacro, pero no quedan en tu registro.</p>${vac.map(fallada).join('')}`:''}
+  <div class="row"><button class="b" id="vol">Volver al inicio</button></div>`;
+  $('vol').onclick=()=>{ses=null;ir('inicio')};
+}
+const filaT=([t,x])=>{const p=Math.round(100*x.a/x.n);return `<div class="f"><div><span>${esc(t)}</span><span>${x.a} de ${x.n} (${p} %)</span></div><div class="t"><i style="width:${p}%"></i></div></div>`};
 function fin(){
+  if(ses.n==='Simulacro')return finSim();
   if(ses.n==='Tarjetas'){
     const h=iso(),q=[...new Set(ses.q)],man=Object.keys(K).filter(k=>est(k)?.n&&est(k).v===mas(h,1)).length;
     cabeza('Tanda terminada',`${pl(q.length,'tarjeta','tarjetas')}`);
@@ -333,12 +423,13 @@ function registro(){
   const bor=`<h2>Copia de tu avance</h2><p>Tu avance está solo en este aparato. Guardá una copia de vez en cuando, por si se borra o cambiás de aparato.</p><div class="row"><button class="b s" id="csa">Guardar copia</button><button class="b s" id="cme">Recuperar copia</button></div><input type="file" id="cfi" accept=".txt,.json,text/plain,application/json" hidden><p id="cres" role="status" style="margin-top:12px"></p><h2>Empezar de cero</h2><p class="mut">Borra todas tus respuestas y tus tarjetas de este aparato. No se puede deshacer: guardá una copia antes.</p><div class="row"><button class="b s" id="bor">Borrar mi registro</button></div>`;
   if(!n){m.innerHTML=tj+'<p>Cuando respondás la primera pregunta, aquí vas a ver tu porcentaje por tema, lo más flojo y las falladas.</p><button class="b" id="vol">Ir a las preguntas</button>';$('vol').onclick=()=>ir('hoy');m.insertAdjacentHTML('beforeend',bor);botones();return}
   const grupo=f=>{const g={};for(const k of ks){const e=est(k),x=g[f(P[k])]??={n:0,a:0};x.n+=e.n;x.a+=e.a}return Object.entries(g).sort((x,y)=>x[1].a/x[1].n-y[1].a/y[1].n)};
-  const fila=([t,x])=>{const p=Math.round(100*x.a/x.n);return `<div class="f"><div><span>${esc(t)}</span><span>${x.a} de ${x.n} (${p} %)</span></div><div class="t"><i style="width:${p}%"></i></div></div>`};
+  const sims=Object.keys(R.sim||{}).sort().reverse();
   const flojo=grupo(p=>p.q.s).filter(x=>x[1].a<x[1].n).slice(0,8);
   m.innerHTML=`<p><span class="big">${Math.round(100*a/n)} %</span><br>de aciertos, contando todos los intentos</p>
-  ${flojo.length?`<h2>Lo más flojo</h2>${flojo.map(fila).join('')}`:''}
-  <h2>Por tema</h2>${grupo(p=>p.t.tema).map(fila).join('')}
-  <h2>Por área</h2>${grupo(p=>p.t.area).map(fila).join('')}
+  ${sims.length?`<h2>Simulacros</h2>${sims.map(f=>filaT([largo(f),est('sim/'+f)])).join('')}`:''}
+  ${flojo.length?`<h2>Lo más flojo</h2>${flojo.map(filaT).join('')}`:''}
+  <h2>Por tema</h2>${grupo(p=>p.t.tema).map(filaT).join('')}
+  <h2>Por área</h2>${grupo(p=>p.t.area).map(filaT).join('')}
   <h2>Falladas en repaso</h2>${malas.length?`<p>${malas.length} en espera. Salen de aquí tras acertarlas en los tres repasos.</p>${malas.map(k=>fallada(k).replace('</summary>',` <span class="mut">Vuelve: ${esc(est(k).v<=iso()?'hoy':largo(est(k).v))}</span></summary>`)).join('')}<div class="row"><button class="b s" id="cop">Copiar falladas</button></div><textarea id="txt" readonly hidden aria-label="Falladas" style="width:100%;height:160px;margin-top:10px;font-size:16px"></textarea>`:'<p>Ninguna.</p>'}
   ${tj}${bor}`;
   if($('cop'))$('cop').onclick=async e=>{
@@ -351,7 +442,7 @@ function pideBorrar(e){const b=e.target;if(!b.dataset.si){b.dataset.si=1;b.textC
 async function borrar(b){
   if(!listo||enviando){aviso('Ahora no se puede borrar. Probá otra vez.');return}
   b.disabled=true;
-  try{await tx('readwrite',async a=>{a.clear()});R={};pend=[];ses=null;pinta()}
+  try{await tx('readwrite',async a=>{a.clear()});R={};pend=[];ses=sim=null;guardaSim();pinta()}
   catch{aviso('No se pudo borrar todo. Probá otra vez.');pinta()}
 }
 function ir(v){vista=v;if(v==='hoy'&&ses&&ses.i>=ses.q.length)ses=null;pinta();scrollTo(0,0)}
@@ -363,6 +454,7 @@ addEventListener('keydown',e=>{
   if(vista==='hoy'&&ses?.n==='Tarjetas'&&ses.i<ses.q.length){if(ses.hecha&&!e.ctrlKey&&!e.metaKey&&'1234'.includes(e.key))califica(e.key-1);return}
   if(vista!=='hoy'||!ses||ses.i>=ses.q.length||ses.hecha||e.ctrlKey||e.metaKey||e.altKey)return;
   const i='1234'.indexOf(e.key)>=0?'1234'.indexOf(e.key):'abcd'.indexOf(e.key.toLowerCase());
+  if(ses===sim){if(i>=0&&e.key.length===1&&!sim.pausa)marca(sim.ord[sim.i][i]);return}
   if(i>=0&&e.key.length===1){elige(ses.ord[i]);$('sig').focus({preventScroll:true})}
 });
 
@@ -372,6 +464,8 @@ async function arranca(){
   for(const t of T)for(const q of t.preguntas)P[t.id+'/'+q.id]={t,q};
   for(const z of C)for(const c of z.t)K[z.id+'/'+c[0]]={m:z,c};
   DIAS=[...new Set(L.flatMap(t=>t.f.map(x=>x[1])))].sort();
+  try{sim=JSON.parse(localStorage.getItem(SK))}catch{}
+  if(!sim?.q?.every(k=>P[k])||!DN.sim[sim.f])sim=null;
   pinta();conecta();
 }
 arranca();
