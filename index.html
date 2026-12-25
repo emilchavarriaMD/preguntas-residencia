@@ -375,7 +375,15 @@ async function arranca(){
   pinta();conecta();
 }
 arranca();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Versión nueva: se busca al abrir la app o volver a ella, y se aplica sola si no hay una tanda a medias ni nada sin guardar
+if('serviceWorker'in navigator){
+  const s=navigator.serviceWorker;let reg=null,hay=false,habia=!!s.controller;
+  const renueva=()=>{if(hay&&(!ses||ses.i>=ses.q.length)&&!pend.length&&!enviando){hay=false;location.reload()}};
+  s.addEventListener('controllerchange',()=>{if(habia)hay=true;habia=true;renueva()});
+  s.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){renueva();reg?.update().catch(()=>{})}});
+  document.addEventListener('click',()=>setTimeout(renueva,300));
+}
 </script>
 </body>
 </html>
