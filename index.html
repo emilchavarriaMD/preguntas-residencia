@@ -200,15 +200,15 @@ const op=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</optio
 // Preguntas y tarjetas de unos temas en un día: textos, y pon() conecta los botones después de pintar
 function bloque(temas,f,vu,nombres){
   const ts=T.filter(t=>t.fecha===f&&temas.some(x=>x.id===t.plan));
-  const nue=C.filter(c=>temas.some(t=>t.mz.includes(c.id))).flatMap(c=>c.t.map(x=>c.id+'/'+x[0])),sin=nue.filter(k=>!est(k)?.n);
-  // Vuelta 4: mezcla lo ya hecho de esos temas; primero lo fallado, luego lo no visto, luego lo más viejo
-  const orden=k=>{const e=est(k);return!e?'1':e.u?'2'+e.h.at(-1).d:'0'};
-  const todo=vu===4?mezcla(T.filter(t=>temas.some(x=>x.id===t.plan)).flatMap(claves)).sort((a,b)=>orden(a)<orden(b)?-1:orden(a)>orden(b)?1:0).slice(0,30):[];
+  const nue=C.filter(c=>temas.some(t=>t.mz.includes(c.id))).flatMap(c=>c.t.map(x=>c.id+'/'+x[0])),sin=vu===4?[]:nue.filter(k=>!est(k)?.n);
+  // Vuelta 4: mezcla lo ya respondido de esos temas; primero lo fallado, luego lo más viejo. Nada nuevo
+  const orden=k=>{const e=est(k);return e.u?'1'+e.h.at(-1).d:'0'};
+  const todo=vu===4?mezcla(T.filter(t=>temas.some(x=>x.id===t.plan)).flatMap(claves).filter(est)).sort((a,b)=>orden(a)<orden(b)?-1:orden(a)>orden(b)?1:0).slice(0,30):[];
   const falta=temas.filter(t=>!ts.some(x=>x.plan===t.id)),estos=temas.length>1?'estos temas':'este tema';
   return{ks:ts.flatMap(claves),sin,
-    preguntas:vu===4?(nombres?`<p><b>${esc(temas.map(t=>t.tema).join(' · '))}</b></p>`:'')+(todo.length?`<p>Repaso final: mezcla de todas las vueltas, primero las que fallaste.</p><p><button class="b" id="t4">Empezar ${todo.length}</button></p>`:'<p>Las preguntas de este tema todavía no están hechas.</p>'):ts.map((t,i)=>{const q=claves(t),he=q.filter(est),b=q.filter(k=>est(k)?.u).length,fa=q.length-he.length;
+    preguntas:vu===4?(nombres?`<p><b>${esc(temas.map(t=>t.tema).join(' · '))}</b></p>`:'')+(todo.length?`<p>Repaso final, sin preguntas nuevas: las que ya respondiste, primero las que fallaste.</p><p><button class="b" id="t4">Empezar ${todo.length}</button></p>`:'<p>La vuelta 4 repasa solo lo ya respondido, y de esto todavía no respondiste nada.</p>'):ts.map((t,i)=>{const q=claves(t),he=q.filter(est),b=q.filter(k=>est(k)?.u).length,fa=q.length-he.length;
     return `<p>${nombres||temas.length>1?`<b>${esc(t.tema)}.</b> `:''}${!he.length?`${q.length} preguntas sin responder.`:fa?`Llevás ${he.length} de ${q.length}: ${b} bien y ${he.length-b} mal.`:`Completo: ${b} de ${q.length} bien en tu último intento.`}</p><p><button class="b${fa?'':' s'}" data-t="${i}">${!he.length?'Empezar':fa?'Seguir':'Repetir'}</button></p>`}).join('')+(falta.length?`<p class="mut">Todavía sin preguntas para este día: ${esc(falta.map(t=>t.tema).join('; '))}.</p>`:''),
-    tarjetas:sin.length?`${pl(sin.length,'nueva','nuevas')} de ${estos}.`:nue.length?`Ya viste todas las de ${estos}.`:'',
+    tarjetas:sin.length?`${pl(sin.length,'nueva','nuevas')} de ${estos}.`:nue.length&&vu<4?`Ya viste todas las de ${estos}.`:'',
     pon(){
       m.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>empieza(ts[b.dataset.t]));
       on('t4',()=>abre(todo,'Repaso'));on('tn',()=>abre(sin.slice(0,20),'Tarjetas'))}};
@@ -222,15 +222,15 @@ function textoRepaso(rep){
 // Página de inicio: fecha, progreso, lo de hoy y el repaso
 function portada(){
   const h=iso(),temas=L.filter(t=>t.f.some(x=>x[1]===h)),sigue=DIAS.find(f=>f>h),de=f=>L.filter(t=>t.f.some(x=>x[1]===f));
-  const vuDe=f=>de(f)[0].f.find(x=>x[1]===f)[0],vu=vuDe(temas.length?h:sigue||DIAS.at(-1)),cal=DN[h]||[],libre=/^Libre/.test(cal[0]||''),f=largo(h);
+  const[,vu,etapa]=DN.etapas.findLast(e=>e[0]<=h)||DN.etapas[0],cal=DN[h]||[],libre=/^Libre/.test(cal[0]||''),f=largo(h);
   const b=temas.length?bloque(temas,h,vu,true):null;
-  cabeza(f[0].toUpperCase()+f.slice(1),`Vuelta ${vu} · ${temas.length?nombre(temas):libre?'Día libre':'Sin tema nuevo'}`,b?b.ks.map(celda).join(''):'');
+  cabeza(f[0].toUpperCase()+f.slice(1),`${etapa} · ${temas.length?nombre(temas):libre?'Día libre':'Sin tema nuevo'}`,b?b.ks.map(celda).join(''):'');
   if(modo==='cargando'){m.innerHTML='<p>Abriendo tu registro…</p>';return}
   const ks=Object.keys(P).filter(est),tot=Object.keys(P).length,n=ks.reduce((s,k)=>s+est(k).n,0),a=ks.reduce((s,k)=>s+est(k).a,0);
   const hoy=ks.flatMap(k=>est(k).h.filter(x=>x.d===h)),bien=hoy.filter(x=>x.ok).length;
   const deV=T.filter(t=>t.vuelta===vu),comp=deV.filter(t=>claves(t).every(est)).length,rep=repaso(),vt=vence();
   // Día sin tema: lo último que quedó sin terminar y lo que sigue
-  const atras=temas.length?null:T.filter(t=>t.fecha<h&&claves(t).some(k=>!est(k))).at(-1);
+  const atras=temas.length||vu===4?null:T.filter(t=>t.fecha<h&&claves(t).some(k=>!est(k))).at(-1);
   const lista=cal.length>1?`<ul>${cal.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:cal.length?`<p>${esc(cal[0])}</p>`:'';
   m.innerHTML=`<div class="tot"><div><b>${n?Math.round(100*a/n)+' %':'–'}</b>correctas en total</div><div><b>${hoy.length?`${bien} de ${hoy.length}`:'0'}</b>${hoy.length?'correctas hoy':'respondidas hoy'}</div>${deV.length?`<div><b>${comp} de ${deV.length}</b>temas de la vuelta ${vu}</div>`:''}</div>
   <div class="f"><div><span>Preguntas respondidas</span><span>${ks.length} de ${tot}</span></div><div class="t"><i style="width:${100*ks.length/tot}%"></i></div></div>

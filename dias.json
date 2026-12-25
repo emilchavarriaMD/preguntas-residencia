@@ -21,6 +21,7 @@
 "2027-01-10": ["Libre"],
 "2027-01-16": ["Simulacro: 40 preguntas de lo visto esta semana: infecciones quirúrgicas y asociadas a la atención, abdomen agudo y apendicitis, vía biliar y síndrome ictérico, pancreatitis, patología quirúrgica del estómago y perforación, diverticulitis, sangrado digestivo bajo y anorrectal, hernias"],
 "2027-01-17": ["Libre"],
+"2027-01-22": ["Releer: Trauma craneoencefálico y raquimedular (ya visto)."],
 "2027-01-23": ["Repaso de tarjetas de la semana y recuperación de atrasos.", "Simulacro: 40 preguntas de lo visto esta semana: urgencias urológicas, generalidades de fracturas, fractura expuesta y síndrome compartimental, luxaciones y lesión neurovascular, hombro, brazo y codo, antebrazo, muñeca y mano, pelvis y cadera, rodilla, tobillo y pie, columna"],
 "2027-01-24": ["Libre"],
 "2027-01-28": ["Cierre de Cirugía y Traumatología: errores de los simulacros y 30 preguntas de las dos áreas. Sin tema nuevo"],
@@ -52,6 +53,7 @@
 "2027-03-28": ["Libre"],
 "2027-04-03": ["Repaso de tarjetas de la semana y recuperación de atrasos.", "Simulacro: 40 preguntas de lo visto esta semana: herpes simple, varicela y herpes zóster, farmacodermias y eritrodermia, Stevens-Johnson y necrólisis epidérmica, precáncer y carcinoma basocelular, melanoma, población y muestra, muestra y medición, tamaño de la muestra, pruebas diagnósticas, presentación de datos, estudios primarios, revisión sistemática y metaanálisis, medicina basada en evidencia, ética y auditoría"],
 "2027-04-04": ["Libre"],
+"2027-04-05": ["Releer: Paludismo (ya visto)."],
 "2027-04-06": ["Cierre de vuelta 1: errores de los simulacros semanales y pendientes. Sin tema nuevo"],
 "2027-04-07": ["Recuperación de atrasos y lista de errores. Sin tema nuevo"],
 "2027-04-08": ["Recuperación de atrasos y lista de errores. Sin tema nuevo"],
@@ -62,6 +64,7 @@
 "2027-04-18": ["Libre"],
 "2027-04-24": ["Repaso de tarjetas de la semana y recuperación de atrasos.", "Simulacro: 50 preguntas de lo visto esta semana: ictericia y hepatitis viral, neumonía, gripe y COVID-19, asma, tuberculosis y normas de tuberculosis"],
 "2027-04-25": ["Libre"],
+"2027-04-28": ["Releer: Enfermedades parasitarias (ya visto)."],
 "2027-05-01": ["Simulacro: 50 preguntas de lo visto esta semana: VIH, norma de VIH, dengue en adultos y niños, chikungunya y Zika en adultos y niños, paludismo, programa de malaria, tejido conectivo, anemias megaloblásticas y fatiga crónica"],
 "2027-05-02": ["Libre"],
 "2027-05-08": ["Simulacro: 50 preguntas de lo visto esta semana: ECG, exploración cardiovascular e insuficiencia cardiaca, cardiopatía isquémica e infarto, trombosis, trombosis en el paciente quirúrgico, choque, hipertensión arterial"],
@@ -97,6 +100,7 @@
 "2027-08-15": ["Libre"],
 "2027-08-21": ["Repaso de tarjetas de la semana y recuperación de atrasos.", "Simulacro: 60 preguntas de lo visto esta semana: trauma de tórax y abdomen, trauma craneoencefálico y raquimedular, trauma de cuello, cara, vasos y mano, líquidos, electrolitos y equilibrio ácido-base, quemaduras, cuidados perioperatorios y complicaciones, infecciones quirúrgicas y asociadas a la atención, nutrición quirúrgica, trombosis en el paciente quirúrgico, accesos vasculares, abdomen agudo y apendicitis, vía biliar y síndrome ictérico, pancreatitis"],
 "2027-08-22": ["Libre"],
+"2027-08-24": ["Releer: Trauma craneoencefálico y raquimedular (ya visto)."],
 "2027-08-28": ["Repaso de tarjetas de la semana y recuperación de atrasos.", "Simulacro: 60 preguntas de lo visto esta semana: hernias, patología quirúrgica del estómago y perforación, diverticulitis, sangrado digestivo bajo y anorrectal, urgencias urológicas, fractura expuesta y síndrome compartimental, luxaciones y lesión neurovascular, generalidades de fracturas, hombro, brazo y codo, antebrazo, muñeca y mano, pelvis y cadera, rodilla, tobillo y pie, columna, ortopedia pediátrica, fracturas en niños, infecciones osteoarticulares, tumores óseos, cuidados y examen del recién nacido, patología respiratoria y asfixia del recién nacido, ictericia y sepsis neonatal, crecimiento y desarrollo, malnutrición infantil, vacunación"],
 "2027-08-29": ["Libre"],
 "2027-09-04": ["Repaso de tarjetas de la semana y recuperación de atrasos.", "Simulacro: 60 preguntas de lo visto esta semana: vías respiratorias superiores, asma infantil, bronquiolitis y neumonía en el niño, diarrea y deshidratación, desequilibrios hidroelectrolíticos, infección urinaria, sepsis y hepatitis en el niño, Chagas, VIH y TORCH, cardiopatías congénitas, nefrótico y nefrítico, calendario quirúrgico, anatomía y fisiología materna, placenta y desarrollo fetal, control prenatal, protocolo materno-neonatal y normas materno-infantiles de Honduras, trabajo de parto, recién nacido y muerte fetal"],
@@ -131,5 +135,6 @@
 "2027-11-02": ["Errores de dermatología, traumatología y salud pública (fórmulas de bioestadística)"],
 "2027-11-03": ["Cuadros de las normas de Honduras: vacunación, malaria, ITS y VIH, tuberculosis, infecciones asociadas a la atención, materno-neonatal"],
 "2027-11-04": ["Descanso. Logística del examen: documentos, sede, traslado"],
-"2027-11-05": ["Examen UNAH de Honduras (fecha supuesta, por confirmar)"]
+"2027-11-05": ["Examen UNAH de Honduras (fecha supuesta, por confirmar)"],
+"etapas": [["2026-11-16", 1, "Vuelta 1"], ["2027-04-12", 2, "Vuelta 2"], ["2027-07-26", 3, "Vuelta 3"], ["2027-09-20", 4, "Vuelta 4: El Salvador"], ["2027-09-29", 4, "Semana ligera"], ["2027-10-11", 4, "Vuelta 4: Honduras"], ["2027-10-29", 4, "Semana ligera"]]
 }
